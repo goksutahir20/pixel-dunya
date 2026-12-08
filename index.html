@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Dünya</title>
+<style>
+body{margin:0;background:#101522;color:white;font-family:Arial;text-align:center}
+header{padding:20px;background:#202b40}
+h1{color:#e879f9;margin:5px}
+main{padding:15px}
+button{padding:10px;margin:4px;border:0;border-radius:8px;cursor:pointer}
+.palette{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:15px}
+.color{width:32px;height:32px;border:2px solid white;border-radius:7px}
+#area{overflow:auto;background:#263248;padding:10px;border-radius:10px;max-height:65vh}
+canvas{display:block;background:white;image-rendering:pixelated}
+#count{color:#f0abfc;font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+<h1>🌍 Pixel Dünya</h1>
+<p>Bir kare seç, kendi rengini bırak!</p>
+</header>
+<main>
+<h3>Her kare: 25 TL</h3>
+<p>Boyanan kare: <span id="count">0</span></p>
+<div class="palette" id="palette"></div>
+<p>
+<button onclick="setBrush(1)">Tek kare</button>
+<button onclick="setBrush(3)">3×3 çizim</button>
+<button onclick="zoom(1)">Yakınlaştır +</button>
+<button onclick="zoom(-1)">Uzaklaştır −</button>
+</p>
+<div id="area"><canvas id="board" width="1000" height="1000"></canvas></div>
+<p><button onclick="clearBoard()">Demo alanını temizle</button></p>
+<small>Pixel Dünya | İlk demo sürümü</small>
+</main>
+<script>
+const c=document.getElementById("board");
+const ctx=c.getContext("2d");
+const colors=["#000000","#ffffff","#ff0000","#ff8800","#ffff00","#00cc44","#00aaff","#2244ff","#9900cc","#ff66aa","#8b4513","#888888"];
+let selected=colors[0], brush=1, scale=4;
+const saved=localStorage.getItem("pixelDunya");
+if(saved){
+ const img=new Image();
+ img.onload=()=>ctx.drawImage(img,0,0);
+ img.src=saved;
+}
+colors.forEach(color=>{
+ const b=document.createElement("button");
+ b.className="color";b.style.background=color;
+ b.onclick=()=>selected=color;
+ document.getElementById("palette").appendChild(b);
+});
+function setBrush(n){brush=n}
+function zoom(n){
+ scale=Math.max(1,Math.min(12,scale+n));
+ c.style.width=(1000*scale)+"px";
+ c.style.height=(1000*scale)+"px";
+}
+function paint(e){
+ const r=c.getBoundingClientRect();
+ const x=Math.floor((e.clientX-r.left)*1000/r.width);
+ const y=Math.floor((e.clientY-r.top)*1000/r.height);
+ for(let a=0;a<brush;a++)for(let b=0;b<brush;b++){
+  if(x+b<1000&&y+a<1000){
+   ctx.fillStyle=selected;
+   ctx.fillRect(x+b,y+a,1,1);
+  }
+ }
+ localStorage.setItem("pixelDunya",c.toDataURL());
+ updateCount();
+}
+c.addEventListener("pointerdown",paint);
+function updateCount(){
+ const d=ctx.getImageData(0,0,1000,1000).data;
+ let n=0;
+ for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;
+ document.getElementById("count").textContent=n.toLocaleString("tr-TR");
+}
+function clearBoard(){
+ if(confirm("Demo çizimini silmek istiyor musun?")){
+  ctx.clearRect(0,0,1000,1000);
+  localStorage.removeItem("pixelDunya");
+  updateCount();
+ }
+}
+zoom(0);
+updateCount();
+</script>
+</body>
+</html>
